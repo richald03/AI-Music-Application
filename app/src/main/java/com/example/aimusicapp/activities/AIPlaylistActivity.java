@@ -1,6 +1,8 @@
 package com.example.aimusicapp.activities;
 
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.method.ScrollingMovementMethod;
 import android.widget.Button;
 import android.widget.EditText;
@@ -29,6 +31,8 @@ public class AIPlaylistActivity extends AppCompatActivity {
     EditText inputMood;
     Button btnGenerate;
     TextView txtResult;
+    private final Handler loadingHandler = new Handler(Looper.getMainLooper());
+    private Runnable loadingRunnable;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -73,6 +77,7 @@ public class AIPlaylistActivity extends AppCompatActivity {
 
         btnGenerate.setEnabled(false);
         btnGenerate.setText("Generating...");
+        startLoadingAnimation();
 
         new Thread(() -> {
             try {
@@ -80,6 +85,7 @@ public class AIPlaylistActivity extends AppCompatActivity {
                 String modelName = resolveModelName(client);
                 if (modelName == null || modelName.trim().isEmpty()) {
                     runOnUiThread(() -> {
+                        stopLoadingAnimation();
                         txtResult.setText("No Gemini model available for generateContent. Check API enablement and key permissions.");
                         btnGenerate.setEnabled(true);
                         btnGenerate.setText("Generate Playlist");
@@ -114,6 +120,7 @@ public class AIPlaylistActivity extends AppCompatActivity {
                     String msg = buildGeminiErrorMessage(response.code(), raw);
                     String out = msg;
                     runOnUiThread(() -> {
+                        stopLoadingAnimation();
                         txtResult.setText(out);
                         btnGenerate.setEnabled(true);
                         btnGenerate.setText("Generate Playlist");
@@ -122,6 +129,7 @@ public class AIPlaylistActivity extends AppCompatActivity {
                 }
 
                 runOnUiThread(() -> {
+                    stopLoadingAnimation();
                     String resultText = extractResultText(raw);
                     String cleaned = cleanResponseText(resultText.isEmpty() ? raw : resultText, mood);
                     txtResult.setText(cleaned);
@@ -133,12 +141,39 @@ public class AIPlaylistActivity extends AppCompatActivity {
             } catch (Exception e) {
                 String out = buildGeminiExceptionMessage(e);
                 runOnUiThread(() -> {
+                    stopLoadingAnimation();
                     txtResult.setText(out);
                     btnGenerate.setEnabled(true);
                     btnGenerate.setText("Generate Playlist");
                 });
             }
         }).start();
+    }
+
+    private void startLoadingAnimation() {
+        stopLoadingAnimation();
+        loadingRunnable = new Runnable() {
+            int dots = 0;
+
+            @Override
+            public void run() {
+                StringBuilder dotText = new StringBuilder();
+                for (int i = 0; i < dots; i++) {
+                    dotText.append(".");
+                }
+                txtResult.setText("Generating your AI playlist" + dotText + "\n\nPlease wait...");
+                dots = (dots + 1) % 4;
+                loadingHandler.postDelayed(this, 420);
+            }
+        };
+        loadingHandler.post(loadingRunnable);
+    }
+
+    private void stopLoadingAnimation() {
+        if (loadingRunnable != null) {
+            loadingHandler.removeCallbacks(loadingRunnable);
+            loadingRunnable = null;
+        }
     }
 
     private String resolveModelName(OkHttpClient client) {
@@ -391,5 +426,11 @@ public class AIPlaylistActivity extends AppCompatActivity {
     public boolean onSupportNavigateUp() {
         finish();
         return true;
+    }
+
+    @Override
+    protected void onDestroy() {
+        stopLoadingAnimation();
+        super.onDestroy();
     }
 }
