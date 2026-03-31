@@ -1,0 +1,13 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Base.Theme.AIMusicApp" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/brand_mint_300</item>
+        <item name="colorOnPrimary">@color/brand_ocean_900</item>
+        <item name="colorSecondary">@color/brand_sun_400</item>
+        <item name="colorOnSecondary">@color/brand_ocean_900</item>
+        <item name="android:windowBackground">@color/brand_ocean_900</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/brand_ocean_900</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+    </style>
+</resources>

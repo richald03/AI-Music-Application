@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_ocean_900">#071A2E</color>
+    <color name="brand_ocean_800">#0D2742</color>
+    <color name="brand_ocean_700">#17395B</color>
+    <color name="brand_mint_500">#11B98F</color>
+    <color name="brand_mint_300">#6DECC9</color>
+    <color name="brand_sun_400">#FFC857</color>
+    <color name="brand_corral_400">#FF7A59</color>
+    <color name="surface_card">#1A2F4A</color>
+    <color name="surface_card_alt">#223A57</color>
+    <color name="text_primary">#F5F9FF</color>
+    <color name="text_secondary">#B7C7DA</color>
+    <color name="divider_soft">#3354728E</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
