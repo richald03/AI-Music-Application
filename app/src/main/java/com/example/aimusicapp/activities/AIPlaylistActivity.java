@@ -111,27 +111,7 @@ public class AIPlaylistActivity extends AppCompatActivity {
                 String raw = response.body() != null ? response.body().string() : "";
 
                 if (!response.isSuccessful()) {
-                    String msg = "AI request failed (" + response.code() + ").";
-                    if (response.code() == 403) {
-                        msg = "AI access denied (403). Check Gemini API key restrictions or enable Generative Language API.";
-                        try {
-                            JSONObject errorJson = new JSONObject(raw);
-                            JSONObject error = errorJson.optJSONObject("error");
-                            if (error != null) {
-                                JSONArray errors = error.optJSONArray("errors");
-                                if (errors != null && errors.length() > 0) {
-                                    JSONObject first = errors.optJSONObject(0);
-                                    if (first != null) {
-                                        String reason = first.optString("reason");
-                                        if (!reason.isEmpty()) {
-                                            msg = "AI access denied (403): " + reason + ".";
-                                        }
-                                    }
-                                }
-                            }
-                        } catch (Exception ignored) {
-                        }
-                    }
+                    String msg = buildGeminiErrorMessage(response.code(), raw);
                     String out = msg;
                     runOnUiThread(() -> {
                         txtResult.setText(out);
@@ -151,7 +131,7 @@ public class AIPlaylistActivity extends AppCompatActivity {
                 });
 
             } catch (Exception e) {
-                String out = "AI request error: " + e.getMessage();
+                String out = buildGeminiExceptionMessage(e);
                 runOnUiThread(() -> {
                     txtResult.setText(out);
                     btnGenerate.setEnabled(true);
@@ -329,6 +309,82 @@ public class AIPlaylistActivity extends AppCompatActivity {
         }
 
         return true;
+    }
+
+    private String buildGeminiErrorMessage(int httpCode, String rawBody) {
+        String reason = extractGeminiReason(rawBody);
+
+        if (httpCode == 429 || containsAny(reason, "quota", "rate_limit", "resource_exhausted", "too_many_requests")) {
+            return "AI quota limit reached (429). Please wait and try again later, or check your Gemini billing/quota.";
+        }
+        if (httpCode == 401) {
+            return "AI authentication failed (401). Check your Gemini API key.";
+        }
+        if (httpCode == 403) {
+            return "AI access denied (403). Check API restrictions, API enablement, and project permissions.";
+        }
+        if (httpCode == 404 || containsAny(reason, "model_not_found", "not_found")) {
+            return "AI model not found (404). Try a different available Gemini model.";
+        }
+        if (httpCode >= 500) {
+            return "Gemini service is temporarily unavailable (" + httpCode + "). Please try again shortly.";
+        }
+        if (httpCode == 400) {
+            return "Bad AI request (400). Please try another prompt.";
+        }
+        if (!reason.isEmpty()) {
+            return "AI request failed (" + httpCode + "): " + reason + ".";
+        }
+        return "AI request failed (" + httpCode + ").";
+    }
+
+    private String buildGeminiExceptionMessage(Exception e) {
+        String msg = e.getMessage() == null ? "" : e.getMessage().toLowerCase().trim();
+        if (containsAny(msg, "timeout", "timed out")) {
+            return "AI request timed out. Please check your connection and try again.";
+        }
+        if (containsAny(msg, "unable to resolve host", "failed to connect", "network", "connection")) {
+            return "Network error while contacting Gemini. Please check internet access and try again.";
+        }
+        if (containsAny(msg, "ssl", "certificate", "handshake")) {
+            return "Secure connection error while contacting Gemini. Please try again.";
+        }
+        return "AI request error: " + e.getMessage();
+    }
+
+    private String extractGeminiReason(String rawBody) {
+        try {
+            JSONObject errorJson = new JSONObject(rawBody);
+            JSONObject error = errorJson.optJSONObject("error");
+            if (error == null) {
+                return "";
+            }
+            JSONArray errors = error.optJSONArray("errors");
+            if (errors != null && errors.length() > 0) {
+                JSONObject first = errors.optJSONObject(0);
+                if (first != null) {
+                    String reason = first.optString("reason");
+                    if (!reason.isEmpty()) {
+                        return reason;
+                    }
+                }
+            }
+            return error.optString("message", "");
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    private boolean containsAny(String source, String... candidates) {
+        if (source == null || source.isEmpty()) {
+            return false;
+        }
+        for (String candidate : candidates) {
+            if (source.contains(candidate)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
